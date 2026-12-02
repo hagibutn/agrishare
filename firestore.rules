@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMember() { return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/config/app)
+        && request.auth.uid in get(/databases/$(database)/documents/config/app).data.admins;
+    }
+
+    // Gemeinschaft: die erste Person wird Verwalter
+    match /config/app {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.admins == [request.auth.uid];
+      allow update: if isAdmin();
+    }
+    // Beitrittscode: nur Verwalter sehen und ändern ihn
+    match /config/join {
+      allow read, write: if isAdmin();
+    }
+    // Nicknames sind eindeutig
+    match /nicks/{key} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || resource.data.uid == request.auth.uid;
+    }
+    // Mitglieder: Beitritt nur mit gültigem Code (oder als Verwalter)
+    match /members/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 30
+        && getAfter(/databases/$(database)/documents/nicks/$(request.resource.data.nickKey)).data.uid == request.auth.uid
+        && (isAdmin() || request.resource.data.joinCode == get(/databases/$(database)/documents/config/join).data.code);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.nick == resource.data.nick
+        && request.resource.data.nickKey == resource.data.nickKey;
+      allow delete: if isAdmin() || request.auth.uid == uid;
+    }
+    // Maschinen: alle Mitglieder legen an, Ersteller und Verwalter bearbeiten, nur Verwalter löschen
+    match /machines/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isAdmin() || (isMember() && resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdBy == resource.data.createdBy);
+      allow delete: if isAdmin();
+    }
+    // Standort / Zustand / Betriebsstunden: alle Mitglieder
+    match /state/{id} {
+      allow read, write: if isMember();
+    }
+    // Buchungen: jeder bucht für sich, storniert eigene; Verwalter alle
+    match /bookings/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.start is string && request.resource.data.end > request.resource.data.start;
+      allow update, delete: if isMember() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+    // Logbuch
+    match /logs/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+    // Pinnwand: alle Mitglieder schreiben, Verwalter (und Verfasser) entfernen
+    match /posts/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow delete: if isAdmin() || (isMember() && resource.data.uid == request.auth.uid);
+    }
+    // Fotoablage (Stundenbuch): Vorschaubild in photos, großes Bild in photoData
+    match /photos/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || (isMember() && resource.data.uid == request.auth.uid);
+    }
+    match /photoData/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || (isMember() && resource.data.uid == request.auth.uid);
+    }
+  }
+}

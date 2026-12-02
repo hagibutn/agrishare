@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5db135">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agrishare">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Agrishare</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: robust, praktisch, wie ein Werkstattbrett in der Maschinenhalle
+   IDEA: das Buchungsbrett am Scheunentor – Maschinen als Anhänger-Schilder, Termine als Zettel
+   PICTURE: die Maschinenliste mit großen Statusschildern ist das Bild
+   COLOUR and TYPE: Signalgelb, Lackgrün-Schwarz, Rost-Akzent; Barlow Condensed + Barlow
+   LAYOUT: App-Kopf, Tabs, eine ruhige Spalte bis 760px, Detail als Blatt von unten */
+:root{color-scheme:light dark;--bg:light-dark(#f5f1e6,#14170f);--card:light-dark(#fffdf6,#1f2418);--ink:light-dark(#1b2116,#efe9d6);--mut:light-dark(#5e6453,#a8ab98);--line:light-dark(#ddd5bf,#343a2b);--y:#5db135;--yk:#1b2116;--g:light-dark(#2f6b2a,#7fc46f);--r:light-dark(#b8371a,#ff7a57);--o:light-dark(#a86a00,#f2b705)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+header{background:var(--y);color:var(--yk);padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 0}
+header .top{display:flex;align-items:center;gap:12px;max-width:760px;margin:auto}
+header h1{font-size:34px;flex:1}
+.who{font-size:14px;text-align:end;font-weight:600}
+nav{display:flex;gap:4px;max-width:760px;margin:14px auto 0;overflow-x:auto}
+nav button{flex:none;border:0;background:transparent;color:var(--yk);font:600 16px Barlow,sans-serif;padding:12px 14px;min-height:44px;border-radius:10px 10px 0 0;cursor:pointer}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+main{max-width:760px;margin:auto;padding:20px max(4vw,14px) 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.mach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;cursor:pointer;width:100%;text-align:start;font:inherit;color:inherit}
+.tag{width:54px;height:64px;border-radius:8px 8px 14px 14px;background:var(--y);color:var(--yk);display:grid;place-items:center;font:700 22px "Barlow Condensed";position:relative;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
+.tag::before{content:"";position:absolute;top:7px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--yk)}
+.tag span{margin-top:14px}
+.mach h3{font-size:24px}
+.sub{color:var(--mut);font-size:14px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.p-frei{background:color-mix(in srgb,var(--g) 18%,transparent);color:var(--g)}
+.p-belegt{background:color-mix(in srgb,var(--o) 20%,transparent);color:var(--o)}
+.p-defekt{background:color-mix(in srgb,var(--r) 18%,transparent);color:var(--r)}
+.btn{border:0;border-radius:10px;min-height:44px;padding:10px 18px;font:600 16px Barlow,sans-serif;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.y{background:var(--y);color:var(--yk)}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.btn.red{background:transparent;color:var(--r);border:1.5px solid currentColor}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible,.mach:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.day{margin:22px 0 8px;font:700 20px "Barlow Condensed";display:flex;gap:10px;align-items:baseline}
+.day small{font:500 14px Barlow,sans-serif;color:var(--mut)}
+.bk{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.bk:first-of-type{border-top:0}
+.bk .t{font:700 22px/1 "Barlow Condensed";white-space:nowrap}
+.bk .t small{display:block;font:500 13px Barlow,sans-serif;color:var(--mut);margin-top:3px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.msg{padding:10px 14px;border-radius:10px;margin-top:12px;font-weight:500}
+.msg.err{background:color-mix(in srgb,var(--r) 15%,transparent);color:var(--r)}
+.msg.ok{background:color-mix(in srgb,var(--g) 15%,transparent);color:var(--g)}
+.sheet{position:fixed;inset:0;background:rgba(10,12,8,.55);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px max(4vw,16px) 40px}
+.sheet h2{font-size:34px}
+.close{float:right}
+.log{font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
+.filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.filter select{width:auto;flex:1}
+.welcome{max-width:460px;margin:30px auto}
+.welcome h2{font-size:42px;margin-bottom:8px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.calhead{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.calhead h2{flex:1;font-size:30px}
+.calhead .btn{padding:8px 14px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.wd{text-align:center;font-size:13px;color:var(--mut);font-weight:600;padding:2px 0}
+.cd{aspect-ratio:1/1.1;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:5px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;font:inherit;color:inherit;cursor:pointer}
+.cd .n{font:700 18px/1.2 "Barlow Condensed",sans-serif;padding:0 4px}
+.cd.past{opacity:.5}
+.cd.today .n{background:var(--ink);color:var(--bg);border-radius:6px}
+.cd.sel{outline:3px solid var(--y);outline-offset:-2px}
+.cd .dots{display:flex;flex-wrap:wrap;gap:2px;width:100%;align-items:center}
+.cd .dots i{height:6px;flex:1 1 40%;border-radius:3px}
+.cd .dots b{font-size:11px;line-height:1}
+.cd.full,.lg.full{background:color-mix(in srgb,var(--o) 35%,var(--card))}
+.cd.part,.lg.part{background:linear-gradient(135deg,color-mix(in srgb,var(--o) 35%,var(--card)) 50%,var(--card) 50%)}
+.legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lg{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid var(--line)}
+.dm{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.sw{width:12px;height:44px;border-radius:4px}
+.bk2{padding:4px 0;font-size:15px}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.lnk{border:0;background:none;color:var(--r);font:600 14px Barlow,sans-serif;text-decoration:underline;cursor:pointer;padding:4px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);font:600 16px Barlow,sans-serif;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--y);color:var(--yk)}
+@media(max-width:600px){.calhead h2{font-size:24px}.cd{padding:3px;border-radius:8px}.cd .n{font-size:16px}}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px}
+.th{border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;background:var(--card);cursor:pointer;font:inherit;color:inherit;text-align:start}
+.th img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.th span{display:block;font-size:12px;line-height:1.3;padding:5px 6px;color:var(--mut)}
+.phbig img{width:100%;border-radius:10px;display:block;margin-top:10px}
+.ptext{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;font-size:17px}
+.note{border-left:6px solid var(--y)}
+.top #back{border:0;background:rgba(0,0,0,.08);color:var(--yk);width:44px;height:44px;border-radius:12px;font:700 28px/1 Barlow,sans-serif;cursor:pointer;flex:none}
+.chev{font:700 34px/1 Barlow,sans-serif;color:var(--mut)}
+.p-info{background:color-mix(in srgb,var(--y) 30%,transparent);color:var(--ink)}
+.cd .who2{font-size:11px;font-weight:600;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;max-width:100%}
+@media(max-width:600px){header h1{font-size:28px}.row{grid-template-columns:minmax(0,1fr)}.mach h3{font-size:21px}}
+@media(prefers-reduced-motion:no-preference){.sheet.open>div{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
+.mach{background:none;border:0;padding:0}
+@media(max-width:600px){nav button{padding:10px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="top"><button id="back" hidden aria-label="Zurück zu allen Maschinen">‹</button><h1 id="ttl">Agrishare</h1><div class="who" id="who"></div></div>
+<nav id="nav" hidden></nav></header>
+<main id="main"><p class="empty">Lädt …</p></main>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div id="sheetBody"></div></div>
+<script>setTimeout(()=>{const m=document.getElementById("main");if(m&&/Lädt/.test(m.textContent))m.innerHTML='<div class="empty card">Keine Verbindung. Die App braucht Internet – bitte später nochmal öffnen.</div>'},15000)</script>
+<script type="module">
+// ===== Firebase-Zugangsdaten: hier den Block aus der Firebase-Konsole einsetzen =====
+const firebaseConfig = {
+  apiKey: "AIzaSyDmbiSvmXTqB7_FptUUu-1H12laN501RPc",
+  authDomain: "agrishare-a84cf.firebaseapp.com",
+  projectId: "agrishare-a84cf",
+  storageBucket: "agrishare-a84cf.firebasestorage.app",
+  messagingSenderId: "363216405633",
+  appId: "1:363216405633:web:3944ddd627b7f1a9d37980"
+};
+// =====================================================================================
+
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,where,collection,doc,setDoc,getDoc,updateDoc,deleteDoc,addDoc,onSnapshot,query,orderBy,limit,writeBatch,arrayUnion} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+/* ================= Gemeinsamer App-Kern ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayKey=s=>s.slice(0,10);
+const todayKey=()=>dayKey(localISO(new Date()));
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WDL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MONTHS=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const parse=s=>{const[a,b]=s.split('T');const[y,m,d]=a.split('-').map(Number);const[h,mi]=(b||'0:0').split(':').map(Number);return new Date(y,m-1,d,h,mi)};
+const fmtShort=s=>{const d=parse(s);return`${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fmtTime=s=>s.slice(11,16);
+const longDay=k=>{const d=parse(k+'T00:00');return`${WDL[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`};
+const nextDay=k=>{const d=parse(k+'T00:00');d.setDate(d.getDate()+1);return dayKey(localISO(d))};
+const onDay=(b,k)=>b.start<nextDay(k)+'T00:00'&&b.end>k+'T00:00';
+const fullDay=(b,k)=>b.start<=k+'T00:00'&&b.end>=nextDay(k)+'T00:00';
+const spanText=(b,k)=>{if(fullDay(b,k))return'Ganztägig';const f=b.start>k+'T00:00'?fmtTime(b.start):'0:00',t=b.end<nextDay(k)+'T00:00'?fmtTime(b.end):'24:00';return f+' – '+t};
+const say=(sel,t,err)=>{const el=$(sel);if(el)el.innerHTML=`<div class="msg ${err?'err':'ok'}">${esc(t)}</div>`};
+const initials=n=>(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const okThumb=v=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v||'')?v:'';
+const byName=(a,b)=>a.name.localeCompare(b.name,'de');
+
+const S={members:{},machines:[],state:{},bookings:[],logs:[],posts:[],photos:[]};
+let uid=null,me=null,isAdmin=false,ready=false;
+let curM=null,view='maschinen',calMonth=(()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}})(),selDay=todayKey(),bookMode='std',pending=false;
+const nick=id=>S.members[id]?.nick||'Unbekannt';
+const mach=id=>S.machines.find(m=>m.id===id);
+
+function status(m){
+  const st=S.state[m.id]||{};
+  if(st.zustand==='defekt')return{c:'p-defekt',t:'Defekt'};
+  if(st.zustand==='wartung')return{c:'p-belegt',t:'In Wartung'};
+  const now=localISO(new Date());
+  const cur=S.bookings.find(b=>b.machineId===m.id&&b.start<=now&&b.end>now);
+  if(cur)return{c:'p-belegt',t:'Belegt bis '+fmtShort(cur.end).slice(3)+' · '+nick(cur.uid)};
+  const nx=S.bookings.filter(b=>b.machineId===m.id&&b.start>now).sort((a,b)=>a.start<b.start?-1:1)[0];
+  return{c:'p-frei',t:nx?'Frei bis '+fmtShort(nx.start):'Frei'};
+}
+
+/* ---------- Gerüst ---------- */
+const TABS_HOME=[['maschinen','Maschinen'],['meine','Meine'],['mitglieder','Mitglieder']];
+const TABS_M=[['kalender','Kalender'],['pinnwand','Pinnwand'],['ablage','Stundenbuch'],['info','Info']];
+function mainBusy(){const a=document.activeElement;return a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value&&a.type!=='file'}
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pending&&!(a&&a!==document.body&&$('#main').contains(a))){pending=false;render()}},400));
+function render(){
+  if(!uid)return renderLogin();
+  if(!me)return renderJoin();
+  if(!ready)return;
+  if(curM&&!mach(curM)){curM=null;view='maschinen'}
+  if(mainBusy()){pending=true;return}
+  const m=curM&&mach(curM),tabs=m?TABS_M:TABS_HOME;
+  if(!tabs.some(t=>t[0]===view))view=tabs[0][0];
+  $('#back').hidden=!m;
+  $('#ttl').textContent=m?m.name:'Agrishare';
+  $('#who').innerHTML=m?'':esc(me.nick)+(isAdmin?'<br><span style="font-weight:500">Verwalter</span>':'');
+  const nav=$('#nav');nav.hidden=false;
+  nav.innerHTML=tabs.map(([k,l])=>`<button data-v="${k}" aria-current="${k===view}">${l}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render();scrollTo(0,0)});
+  if(m)({kalender:renderCalendar,pinnwand:renderBoard,ablage:renderAblage,info:renderInfo})[view](m);
+  else({maschinen:renderMachines,meine:renderMine,mitglieder:renderMembers})[view]();
+}
+$('#back').onclick=()=>{curM=null;view='maschinen';render();scrollTo(0,0)};
+function sheet(html){$('#sheetBody').innerHTML=html;$('#sheet').classList.add('open');document.querySelectorAll('[data-x]').forEach(b=>b.onclick=closeSheet)}
+function closeSheet(){$('#sheet').classList.remove('open')}
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function confirmBox(q,fn){const box=document.createElement('div');box.className='sheet open';box.innerHTML=`<div><h2 style="font-size:28px">${esc(q)}</h2><div class="actions"><button class="btn red" data-y>Ja</button><button class="btn ghost" data-n>Abbrechen</button></div></div>`;document.body.append(box);box.querySelector('[data-n]').onclick=()=>box.remove();box.querySelector('[data-y]').onclick=async()=>{box.remove();try{await fn()}catch(e){console.error(e)}}}
+function bindDel(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>confirmBox('Buchung stornieren?',()=>delFrom('bookings',b.dataset.del)))}
+
+/* ---------- Startseite: Maschine wählen ---------- */
+function renderMachines(){
+  const list=S.machines.slice().sort(byName);
+  $('#main').innerHTML=`<h2 style="font-size:30px;margin-bottom:12px">Maschine wählen</h2>`+
+  (list.length?list.map(m=>{const s=status(m),st=S.state[m.id]||{},np=S.posts.filter(p=>p.machineId===m.id).length;return`<div class="card"><button class="mach" data-m="${esc(m.id)}">
+   <div class="tag"><span>${esc(initials(m.name))}</span></div>
+   <div><h3>${esc(m.name)}</h3><div class="sub">${esc(m.typ||'')}${st.standort?' · Steht: '+esc(st.standort):''}</div><span class="pill ${s.c}" style="margin-top:6px">${esc(s.t)}</span>${np?` <span class="pill p-info">${np} Notiz${np>1?'en':''}</span>`:''}</div>
+   <span class="chev" aria-hidden="true">›</span></button></div>`}).join('')
+  :'<div class="empty card">Noch keine Maschinen angelegt. Leg die erste unten an.</div>')+
+  `<div class="actions"><button class="btn y" id="addM">+ Maschine anlegen</button></div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{curM=b.dataset.m;view='kalender';const d=new Date();calMonth={y:d.getFullYear(),m:d.getMonth()};selDay=todayKey();render();scrollTo(0,0)});
+  if($('#addM'))$('#addM').onclick=()=>editMachine(null);
+}
+
+/* ---------- Kalender einer Maschine ---------- */
+function renderCalendar(mc){
+  const{y,m}=calMonth,first=new Date(y,m,1),off=(first.getDay()+6)%7,n=new Date(y,m+1,0).getDate(),today=todayKey();
+  const bks=S.bookings.filter(b=>b.machineId===mc.id);
+  let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+  for(let d=1;d<=n;d++){
+    const k=`${y}-${pad(m+1)}-${pad(d)}`,on=bks.filter(b=>onDay(b,k));
+    let cls='cd'+(k===today?' today':'')+(k===selDay?' sel':'')+(k<today?' past':'');
+    if(on.length)cls+=on.some(b=>fullDay(b,k))?' full':' part';
+    const who=[...new Set(on.map(b=>initials(nick(b.uid))))];
+    cells+=`<button class="${cls}" data-day="${k}" aria-label="${d}. ${MONTHS[m]}${on.length?', gebucht von '+esc(on.map(b=>nick(b.uid)).join(', ')):', frei'}"><span class="n">${d}</span><span class="who2">${esc(who.slice(0,2).join(' '))}${who.length>2?'+':''}</span></button>`;
+  }
+  const on=bks.filter(b=>onDay(b,selDay)).sort((a,b)=>a.start<b.start?-1:1);
+  const def=(S.state[mc.id]||{}).zustand==='defekt';
+  $('#main').innerHTML=`${def?'<div class="msg err" style="margin:0 0 12px">Diese Maschine ist als defekt gemeldet.</div>':''}
+  <div class="calhead"><button class="btn ghost" id="pm" aria-label="Voriger Monat">‹</button><h2>${MONTHS[m]} ${y}</h2><button class="btn ghost" id="tm">Heute</button><button class="btn ghost" id="nm" aria-label="Nächster Monat">›</button></div>
+  <div class="grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<span class="wd">${w}</span>`).join('')}${cells}</div>
+  <p class="sub legend"><i class="lg full"></i> ganztägig belegt <i class="lg part"></i> teilweise belegt · Tag antippen zum Buchen</p>
+  <div class="day">${esc(longDay(selDay))}${selDay===today?'<small>Heute</small>':''}</div>
+  <div class="card" style="padding:4px 16px">${on.length?on.map(b=>`<div class="bk"><div class="t">${fullDay(b,selDay)?'Ganzer<small>Tag</small>':esc(spanText(b,selDay).split(' – ')[0])+'<small>bis '+esc(spanText(b,selDay).split(' – ')[1])+'</small>'}</div><div><strong>${esc(nick(b.uid))}</strong>${b.notiz?'<br><span class="sub">'+esc(b.notiz)+'</span>':''}</div>${(b.uid===uid||isAdmin)&&b.end>localISO(new Date())?`<button class="btn ghost" data-del="${esc(b.id)}" style="padding:6px 12px">Storno</button>`:'<span></span>'}</div>`).join(''):'<p class="sub">Frei – noch keine Buchung.</p>'}</div>
+  ${selDay>=today&&!def?'<div class="actions"><button class="btn y" id="bk">Diesen Tag buchen</button></div>':''}`;
+  $('#pm').onclick=()=>{calMonth=m?{y,m:m-1}:{y:y-1,m:11};render()};
+  $('#nm').onclick=()=>{calMonth=m<11?{y,m:m+1}:{y:y+1,m:0};render()};
+  $('#tm').onclick=()=>{const d=new Date();calMonth={y:d.getFullYear(),m:d.getMonth()};selDay=today;render()};
+  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{selDay=b.dataset.day;render();if(selDay>=today&&!def)openBook(mc,selDay)});
+  if($('#bk'))$('#bk').onclick=()=>openBook(mc,selDay);
+  bindDel();
+}
+function openBook(mc,k){
+  const today=todayKey();if(k<today)k=today;
+  let from='08:00',to='12:00';
+  if(k===today){const h=new Date().getHours()+1;if(h>8){if(h>=23){from='23:00';to='23:45'}else{from=pad(h)+':00';to=h+4<=23?pad(h+4)+':00':'23:45'}}}
+  const on=S.bookings.filter(b=>b.machineId===mc.id&&onDay(b,k)).sort((a,b)=>a.start<b.start?-1:1);
+  sheet(`<button class="btn ghost close" data-x>Schließen</button><h2>Buchen</h2><p class="sub" style="margin:4px 0 0;font-size:17px">${esc(mc.name)} · ${esc(longDay(k))}</p>
+  <div class="card" style="margin-top:12px"><strong>Schon gebucht</strong>${on.length?on.map(b=>`<div class="bk2"><strong>${esc(spanText(b,k))}</strong> · ${esc(nick(b.uid))}${b.notiz?' · <span class="sub">'+esc(b.notiz)+'</span>':''}</div>`).join(''):'<div class="sub">Nichts – die Maschine ist an diesem Tag frei.</div>'}</div>
+  <form id="obF"><label>Wie lange?</label><div class="seg" role="group"><button type="button" data-mode="std" aria-pressed="${bookMode==='std'}">Nach Uhrzeit</button><button type="button" data-mode="tag" aria-pressed="${bookMode==='tag'}">Ganzer Tag</button></div>
+  <div id="mStd" ${bookMode==='std'?'':'hidden'}><div class="row"><div><label for="osd">Von Tag</label><input id="osd" type="date" min="${today}" value="${k}"></div><div><label for="ot1">Von Uhrzeit</label><input id="ot1" type="time" step="900" value="${from}"></div></div><div class="row"><div><label for="osd2">Bis Tag</label><input id="osd2" type="date" min="${today}" value="${k}"></div><div><label for="ot2">Bis Uhrzeit</label><input id="ot2" type="time" step="900" value="${to}"></div></div></div>
+  <div id="mTag" ${bookMode==='tag'?'':'hidden'}><div class="row"><div><label for="od1">Von Tag</label><input id="od1" type="date" min="${today}" value="${k}"></div><div><label for="od2">Bis Tag</label><input id="od2" type="date" min="${today}" value="${k}"></div></div></div>
+  <label for="on">Notiz (optional)</label><input id="on" maxlength="120" placeholder="z. B. Wiese Oberfeld">
+  <div class="actions"><button class="btn y" type="submit">Jetzt buchen</button></div><div id="obm"></div></form>`);
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{bookMode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===bookMode));$('#mTag').hidden=bookMode!=='tag';$('#mStd').hidden=bookMode!=='std'});
+  $('#od1').onchange=()=>{if($('#od2').value<$('#od1').value)$('#od2').value=$('#od1').value};
+  $('#osd').onchange=()=>{if($('#osd2').value<$('#osd').value)$('#osd2').value=$('#osd').value};
+  $('#obF').onsubmit=async ev=>{ev.preventDefault();let s1,e1;
+    if(bookMode==='tag'){const a=$('#od1').value,b=$('#od2').value;if(!a||!b||b<a)return say('#obm','Der Bis-Tag muss gleich oder nach dem Von-Tag sein.',1);s1=a+'T00:00';e1=nextDay(b)+'T00:00'}
+    else{const d=$('#osd').value,d2=$('#osd2').value,a=$('#ot1').value,b=$('#ot2').value;if(!d||!d2||!a||!b)return say('#obm','Bitte Tag und Uhrzeit ausfüllen.',1);s1=d+'T'+a;e1=d2+'T'+b;if(e1<=s1)return say('#obm','Das Ende muss nach dem Beginn liegen.',1)}
+    if(e1<=localISO(new Date()))return say('#obm','Dieser Zeitraum liegt in der Vergangenheit.',1);
+    if((S.state[mc.id]||{}).zustand==='defekt')return say('#obm','Die Maschine ist als defekt gemeldet.',1);
+    const clash=S.bookings.find(b=>b.machineId===mc.id&&s1<b.end&&e1>b.start);
+    if(clash)return say('#obm',`Schon gebucht von ${nick(clash.uid)}: ${fmtShort(clash.start)} – ${fmtShort(clash.end)}`,1);
+    try{await addTo('bookings',{machineId:mc.id,uid,start:s1,end:e1,allDay:bookMode==='tag',notiz:$('#on').value.trim(),created:localISO(new Date())});
+      selDay=s1.slice(0,10);const d=parse(s1);calMonth={y:d.getFullYear(),m:d.getMonth()};closeSheet();render()}
+    catch(err){say('#obm','Buchen fehlgeschlagen. Bitte nochmal versuchen.',1)}};
+}
+
+/* ---------- Pinnwand einer Maschine ---------- */
+function renderBoard(mc){
+  const posts=S.posts.filter(p=>p.machineId===mc.id).sort((a,b)=>a.ts<b.ts?1:-1);
+  $('#main').innerHTML=`<div class="card"><h3 style="font-size:24px">Notiz an alle</h3><form id="pF"><textarea id="pt" style="margin-top:10px" rows="3" maxlength="1000" required aria-label="Nachricht" placeholder="z. B. Neue Zinken montiert – bitte vorsichtig wenden"></textarea><div class="actions"><button class="btn y">Anheften</button></div><div id="pm2"></div></form></div>`+
+  (posts.length?posts.map(p=>`<div class="card note"><div class="sub">${esc(nick(p.uid))} · ${esc(fmtShort(p.ts))}</div><p class="ptext">${esc(p.text)}</p>${isAdmin||p.uid===uid?`<button class="lnk" data-rp="${esc(p.id)}">Entfernen</button>`:''}</div>`).join(''):'<div class="empty card">Noch nichts angeheftet.</div>');
+  $('#pF').onsubmit=async e=>{e.preventDefault();const t=$('#pt').value.trim();if(!t)return;try{await addTo('posts',{machineId:mc.id,uid,text:t,ts:localISO(new Date())});$('#pt').value='';$('#pt').blur();render()}catch{say('#pm2','Anheften fehlgeschlagen.',1)}};
+  document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>confirmBox('Notiz entfernen?',()=>delFrom('posts',b.dataset.rp)));
+}
+
+/* ---------- Stundenbuch / Ablage ---------- */
+function renderAblage(mc){
+  const ph=S.photos.filter(p=>p.machineId===mc.id).sort((a,b)=>a.ts<b.ts?1:-1);
+  $('#main').innerHTML=`<div class="card"><h3 style="font-size:24px">Foto ablegen</h3><p class="sub">Stundenbuch nach dem Einsatz abfotografieren – oder andere Unterlagen zur Maschine.</p>
+  <button class="btn y" id="phBtn" type="button">Foto aufnehmen oder auswählen</button><input type="file" accept="image/*" id="phIn" hidden><div id="phm"></div></div>
+  ${ph.length?`<div class="thumbs">${ph.map(p=>`<button class="th" data-ph="${esc(p.id)}" type="button"><img src="${esc(okThumb(p.thumb))}" alt="Foto vom ${esc(fmtShort(p.ts))}"><span>${esc(fmtShort(p.ts))}<br>${esc(nick(p.uid))}</span></button>`).join('')}</div>`:'<div class="empty card">Noch keine Fotos abgelegt.</div>'}`;
+  $('#phBtn').onclick=()=>$('#phIn').click();
+  $('#phIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('#phm','Wird hochgeladen …');
+    try{const img=await loadImg(f);const thumb=shrink(img,260,.6);let full=shrink(img,1600,.72);if(full.length>700000)full=shrink(img,1280,.6);if(full.length>700000)full=shrink(img,1000,.5);
+      await savePhoto({machineId:mc.id,uid,ts:localISO(new Date()),thumb},full);say('#phm','Foto gespeichert ✓')}
+    catch(err){console.error(err);say('#phm','Hochladen fehlgeschlagen.',1)}};
+  document.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>openPhoto(b.dataset.ph));
+}
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);setTimeout(()=>URL.revokeObjectURL(u),2000)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Bild nicht lesbar'))};i.src=u})}
+function shrink(img,max,q){const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+const dataUrlToBlob=u=>{const[h,b]=u.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})};
+async function openPhoto(id){
+  const p=S.photos.find(x=>x.id===id);if(!p)return;
+  sheet(`<button class="btn ghost close" data-x>Schließen</button><h2 style="font-size:28px">Stundenbuch</h2><p class="sub">${esc(nick(p.uid))} · ${esc(fmtShort(p.ts))}</p><div class="phbig"><p class="sub">Lädt …</p></div>${isAdmin||p.uid===uid?'<div class="actions"><button class="btn red" id="phDel">Foto löschen</button></div>':''}`);
+  if($('#phDel'))$('#phDel').onclick=()=>confirmBox('Foto löschen?',async()=>{await delPhoto(p);closeSheet()});
+  let src='';try{src=await photoSrc(p)}catch{}
+  const box=$('.phbig');if(box)box.innerHTML=src?`<img src="${esc(src)}" alt="Foto vom ${esc(fmtShort(p.ts))}">`:'<p class="sub">Foto nicht gefunden.</p>';
+}
+
+/* ---------- Info, Rückgabe, Logbuch ---------- */
+function renderInfo(mc){
+  const st=S.state[mc.id]||{},s=status(mc);
+  const logs=S.logs.filter(l=>l.machineId===mc.id).slice(0,15);
+  $('#main').innerHTML=`<div class="card"><p class="sub" style="margin-top:0">${esc(mc.typ||'')}</p><span class="pill ${s.c}">${esc(s.t)}</span>
+  ${mc.info?`<p class="ptext">${esc(mc.info)}</p>`:''}
+  <p class="sub">Standort: <strong>${esc(st.standort||mc.standort||'unbekannt')}</strong>${st.stunden?` · Betriebsstunden: <strong>${esc(st.stunden)}</strong>`:''}${st.wartung?` · Letzte Wartung: ${esc(st.wartung)}`:''}</p></div>
+  <div class="card"><h3 style="font-size:24px">Rückgabe / Meldung</h3><form id="lF"><div class="row"><div><label for="lk">Art</label><select id="lk"><option value="rueckgabe">Rückgabe</option><option value="wartung">Gewartet / abgeschmiert</option><option value="schaden">Schaden melden</option></select></div><div><label for="lst">Steht jetzt bei</label><input id="lst" maxlength="60" value="${esc(st.standort||mc.standort||'')}"></div></div>
+  <div class="row"><div><label for="lh">Betriebsstunden</label><input id="lh" inputmode="decimal" maxlength="10" value="${esc(st.stunden||'')}"></div><div><label for="lz">Zustand</label><select id="lz"><option value="ok">Einsatzbereit</option><option value="wartung"${st.zustand==='wartung'?' selected':''}>In Wartung</option><option value="defekt"${st.zustand==='defekt'?' selected':''}>Defekt</option></select></div></div>
+  <label for="lt">Bemerkung</label><textarea id="lt" rows="2" maxlength="300" placeholder="z. B. vollgetankt, Messer nachgeschliffen"></textarea>
+  <div class="actions"><button class="btn" type="submit">Speichern</button></div><div id="lm"></div></form></div>
+  <h3 style="font-size:24px;margin-top:18px">Logbuch</h3>${logs.length?logs.map(l=>`<div class="log"><strong>${{rueckgabe:'Rückgabe',wartung:'Wartung',schaden:'Schaden'}[l.kind]||'Eintrag'}</strong> · ${esc(fmtShort(l.ts))} · ${esc(nick(l.uid))}${l.text?'<br>'+esc(l.text):''}</div>`).join(''):'<p class="sub">Noch keine Einträge.</p>'}
+  ${isAdmin||mc.createdBy===uid?`<div class="actions" style="margin-top:24px"><button class="btn ghost" id="edM">Maschine bearbeiten</button>${isAdmin?'<button class="btn red" id="rmM">Maschine löschen</button>':''}</div>`:''}`;
+  $('#lF').onsubmit=async ev=>{ev.preventDefault();
+    const kind=$('#lk').value,stand=$('#lst').value.trim(),h=$('#lh').value.trim(),z=kind==='schaden'?'defekt':$('#lz').value,t=$('#lt').value.trim(),ts=localISO(new Date());
+    try{await setTo('state',mc.id,{standort:stand,stunden:h,zustand:z,wartung:kind==='wartung'?fmtShort(ts):(st.wartung||'')});
+      await addTo('logs',{machineId:mc.id,uid,kind,text:t+(h?` (${h} h)`:''),ts});document.activeElement?.blur();render();say('#lm','Gespeichert ✓')}catch{say('#lm','Speichern fehlgeschlagen.',1)}};
+  if($('#edM'))$('#edM').onclick=()=>editMachine(mc);
+  if($('#rmM'))$('#rmM').onclick=()=>confirmBox(`${mc.name} wirklich löschen?`,async()=>{await delFrom('machines',mc.id);curM=null;render()});
+}
+function editMachine(m){
+  sheet(`<button class="btn ghost close" data-x>Schließen</button><h2>${m?'Maschine bearbeiten':'Neue Maschine'}</h2><form id="mF">
+  <label for="mn1">Name</label><input id="mn1" required maxlength="50" value="${esc(m?.name||'')}" placeholder="z. B. Kreiselschwader">
+  <div class="row"><div><label for="mt">Art / Typ</label><input id="mt" maxlength="50" value="${esc(m?.typ||'')}" placeholder="Schwader, 6,5 m"></div><div><label for="ms">Heimatstandort</label><input id="ms" maxlength="60" value="${esc(m?.standort||'')}" placeholder="Maschinenhalle Huber"></div></div>
+  <label for="mi">Hinweise</label><textarea id="mi" rows="3" maxlength="400" placeholder="Schmierplan, Besonderheiten">${esc(m?.info||'')}</textarea>
+  <div class="actions"><button class="btn y">Speichern</button></div><div id="mfm"></div></form>`);
+  $('#mF').onsubmit=async e=>{e.preventDefault();
+    const data={name:$('#mn1').value.trim(),typ:$('#mt').value.trim(),standort:$('#ms').value.trim(),info:$('#mi').value.trim()};
+    try{m?await setTo('machines',m.id,{...data,createdBy:m.createdBy||''}):await addTo('machines',{...data,createdBy:uid});closeSheet();render()}catch{say('#mfm','Speichern fehlgeschlagen.',1)}};
+}
+
+/* ---------- Meine Buchungen ---------- */
+function renderMine(){
+  const now=localISO(new Date());const mine=S.bookings.filter(b=>b.uid===uid);
+  const up=mine.filter(b=>b.end>now).sort((a,b)=>a.start<b.start?-1:1),past=mine.filter(b=>b.end<=now).sort((a,b)=>a.start<b.start?1:-1).slice(0,10);
+  const row=(b,del)=>`<div class="bk"><div class="t" style="font-size:17px">${fmtShort(b.start)}<small>bis ${fmtShort(b.end)}</small></div><div><strong>${esc(mach(b.machineId)?.name||'Gelöschte Maschine')}</strong>${b.notiz?'<br><span class="sub">'+esc(b.notiz)+'</span>':''}</div>${del?`<button class="btn ghost" data-del="${esc(b.id)}" style="padding:6px 12px">Storno</button>`:'<span></span>'}</div>`;
+  $('#main').innerHTML=`<h2 style="font-size:30px">Kommend</h2><div class="card" style="padding:4px 16px;margin-top:10px">${up.length?up.map(b=>row(b,1)).join(''):'<p class="sub">Du hast nichts gebucht.</p>'}</div>`+
+   (past.length?`<h2 style="font-size:30px;margin-top:28px">Zuletzt</h2><div class="card" style="padding:4px 16px;margin-top:10px">${past.map(b=>row(b,0)).join('')}</div>`:'')+
+   (typeof doSignOut==='function'?`<div class="actions" style="margin-top:28px"><button class="btn ghost" id="lo">Abmelden</button></div>`:'');
+  bindDel();if($('#lo'))$('#lo').onclick=doSignOut;
+}
+
+
+const ERR={'auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto – bitte anmelden.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'Zu dieser E-Mail gibt es kein Konto.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.'};
+const errText=e=>ERR[e?.code]||'Das hat nicht geklappt. Bitte nochmal versuchen.';
+if(!firebaseConfig.apiKey||firebaseConfig.apiKey==='HIER_EINSETZEN'){
+  $('#main').innerHTML='<div class="empty card">Die App ist noch nicht mit Firebase verbunden. Trag die Firebase-Zugangsdaten oben in der Datei index.html ein.</div>';$('#who').textContent='';
+  throw new Error('Firebase-Konfiguration fehlt');
+}
+const app=initializeApp(firebaseConfig);
+const auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence]});
+auth.languageCode='de';
+let fs;try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=initializeFirestore(app,{})}
+let cfg=null,joinCode='',unsubs=[];
+
+/* Datenzugriff */
+const addTo=(c,d)=>addDoc(collection(fs,c),d);
+const setTo=(c,id,d)=>setDoc(doc(fs,c,id),d);
+const delFrom=(c,id)=>deleteDoc(doc(fs,c,id));
+async function savePhoto(meta,full){const r=doc(collection(fs,'photos'));await setDoc(doc(fs,'photoData',r.id),{data:full,uid});await setDoc(r,meta)}
+async function photoSrc(p){const d=await getDoc(doc(fs,'photoData',p.id));const v=d.exists()?d.data().data:'';return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)?v:''}
+async function delPhoto(p){await deleteDoc(doc(fs,'photos',p.id));await deleteDoc(doc(fs,'photoData',p.id)).catch(()=>{})}
+const doSignOut=()=>signOut(auth);
+
+/* Anmeldung */
+let authMode='login';
+function renderLogin(){
+  $('#nav').hidden=true;$('#back').hidden=true;$('#ttl').textContent='Agrishare';$('#who').textContent='';
+  $('#main').innerHTML=`<div class="welcome card"><h2>${authMode==='login'?'Anmelden':'Konto erstellen'}</h2>
+  <p class="sub">${authMode==='login'?'Melde dich mit deiner E-Mail-Adresse an.':'Erstelle ein Konto mit deiner E-Mail-Adresse. Den Nickname wählst du im nächsten Schritt.'}</p>
+  <form id="lgF"><label for="le">E-Mail-Adresse</label><input id="le" type="email" required autocomplete="email" placeholder="name@beispiel.at">
+  <label for="lp">Passwort</label><input id="lp" type="password" required minlength="6" autocomplete="${authMode==='login'?'current-password':'new-password'}">
+  <div class="actions"><button class="btn y" type="submit">${authMode==='login'?'Anmelden':'Konto erstellen'}</button>
+  <button class="btn ghost" type="button" id="sw">${authMode==='login'?'Neu hier? Registrieren':'Ich habe schon ein Konto'}</button></div>
+  ${authMode==='login'?'<button class="btn ghost" type="button" id="fg" style="margin-top:8px">Passwort vergessen</button>':''}<div id="lm"></div></form></div>`;
+  $('#sw').onclick=()=>{authMode=authMode==='login'?'reg':'login';renderLogin()};
+  if($('#fg'))$('#fg').onclick=async()=>{const m=$('#le').value.trim();if(!m)return say('#lm','Gib zuerst deine E-Mail-Adresse ein.',1);try{await sendPasswordResetEmail(auth,m);say('#lm','Wir haben dir eine E-Mail zum Zurücksetzen geschickt.')}catch(e){say('#lm',errText(e),1)}};
+  $('#lgF').onsubmit=async e=>{e.preventDefault();const m=$('#le').value.trim(),p=$('#lp').value;
+    try{authMode==='login'?await signInWithEmailAndPassword(auth,m,p):await createUserWithEmailAndPassword(auth,m,p)}catch(err){say('#lm',errText(err),1)}};
+}
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
+function renderJoin(){
+  $('#nav').hidden=true;$('#back').hidden=true;$('#who').innerHTML='<button class="btn ghost" id="lo0" style="min-height:36px;padding:4px 12px">Abmelden</button>';
+  $('#lo0').onclick=doSignOut;
+  const first=!cfg;
+  $('#main').innerHTML=`<div class="welcome card"><h2>${first?'Gemeinschaft gründen':'Der Gemeinschaft beitreten'}</h2>
+  <p>${first?'Du bist die erste Person in dieser App und wirst damit Verwalter. Du legst die Maschinen an und gibst den Beitrittscode an die anderen weiter.':'Wähle deinen Nickname – er steht bei deinen Buchungen. Den Beitrittscode bekommst du vom Verwalter.'}</p>
+  <form id="joinF"><label for="jn">Nickname</label><input id="jn" required maxlength="30" autocomplete="nickname" placeholder="z. B. Hofbauer Chris">
+  ${first?'':'<label for="jc">Beitrittscode</label><input id="jc" required maxlength="12" autocapitalize="characters" placeholder="z. B. K7P2QX">'}
+  <div class="actions"><button class="btn y" type="submit">${first?'Gemeinschaft gründen':'Beitreten'}</button></div><div id="jm"></div></form>
+  <p class="note">Angemeldet als ${esc(auth.currentUser?.email)}</p></div>`;
+  $('#joinF').onsubmit=async e=>{e.preventDefault();
+    const n=$('#jn').value.trim().replace(/\s+/g,' ');const key=n.toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').replace(/^-|-$/g,'');
+    if(!key)return say('#jm','Bitte einen Nickname mit Buchstaben oder Ziffern wählen.',1);
+    try{
+      const taken=await getDoc(doc(fs,'nicks',key));
+      if(taken.exists()&&taken.data().uid!==uid)return say('#jm','Dieser Nickname ist schon vergeben.',1);
+      if(first){await setDoc(doc(fs,'config','app'),{admins:[uid],created:localISO(new Date())});await setDoc(doc(fs,'config','join'),{code:newCode()})}
+      const b=writeBatch(fs);
+      if(!taken.exists())b.set(doc(fs,'nicks',key),{uid});
+      b.set(doc(fs,'members',uid),{nick:n,nickKey:key,email:auth.currentUser.email,joined:localISO(new Date()),joinCode:first?'':$('#jc').value.trim().toUpperCase()});
+      await b.commit();await loadMe();
+    }catch(err){console.error(err);say('#jm',first?'Gründen fehlgeschlagen. Sind die Firestore-Regeln eingetragen?':'Der Beitrittscode stimmt nicht.',1)}
+  };
+}
+
+/* Mitglieder */
+function renderMembers(){
+  const ids=Object.keys(S.members).sort((a,b)=>nick(a).localeCompare(nick(b),'de'));const now=localISO(new Date());const admins=cfg?.admins||[];
+  $('#main').innerHTML=(isAdmin?`<div class="card"><h3 style="font-size:24px">Beitrittscode</h3><p style="font:700 34px 'Barlow Condensed',sans-serif;letter-spacing:.08em;margin:6px 0">${esc(joinCode||'–')}</p><p class="sub">Gib diesen Code an neue Mitglieder weiter. Ein neuer Code sperrt den alten – bestehende Mitglieder bleiben drin.</p><div class="actions"><button class="btn ghost" id="nc">Neuen Code erzeugen</button></div></div>`:'')+
+  `<p class="sub">${ids.length} Mitglied${ids.length===1?'':'er'} in der Gemeinschaft</p>`+ids.map(id=>{const m=S.members[id];const n=S.bookings.filter(b=>b.uid===id&&b.end>now).length;
+   return`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="tag" style="width:44px;height:52px;font-size:18px"><span>${esc(initials(m.nick))}</span></div>
+   <div style="flex:1"><strong>${esc(m.nick)}</strong>${id===uid?' (du)':''}${admins.includes(id)?' · Verwalter':''}<br><span class="sub">${esc(m.email)} · ${n} offene Buchung${n===1?'':'en'}</span></div>
+   ${isAdmin&&id!==uid?`${admins.includes(id)?'':`<button class="btn ghost" data-adm="${esc(id)}" style="padding:6px 12px">Zum Verwalter</button>`}<button class="btn red" data-rm="${esc(id)}" style="padding:6px 12px">Entfernen</button>`:''}</div>`}).join('');
+  if($('#nc'))$('#nc').onclick=async()=>{const c=newCode();await setDoc(doc(fs,'config','join'),{code:c});joinCode=c;render()};
+  document.querySelectorAll('[data-adm]').forEach(b=>b.onclick=()=>confirmBox(`${nick(b.dataset.adm)} zum Verwalter machen?`,()=>updateDoc(doc(fs,'config','app'),{admins:arrayUnion(b.dataset.adm)})));
+  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>confirmBox(`${nick(b.dataset.rm)} aus der Gemeinschaft entfernen?`,async()=>{const k=S.members[b.dataset.rm]?.nickKey;await deleteDoc(doc(fs,'members',b.dataset.rm));if(k)await deleteDoc(doc(fs,'nicks',k)).catch(()=>{})}));
+}
+
+/* Laden */
+function stopAll(){unsubs.forEach(u=>u());unsubs=[];ready=false;Object.assign(S,{members:{},machines:[],state:{},bookings:[],logs:[],posts:[],photos:[]})}
+async function loadMe(){
+  const c=await getDoc(doc(fs,'config','app'));cfg=c.exists()?c.data():null;
+  const md=await getDoc(doc(fs,'members',uid));me=md.exists()?md.data():null;
+  isAdmin=!!cfg?.admins?.includes(uid);
+  if(me)subscribe();render();
+}
+function subscribe(){
+  stopAll();
+  const timer=setTimeout(()=>{if(!ready)$('#main').innerHTML='<div class="empty card">Die Daten sind gerade nicht erreichbar. Bitte prüfe die Internetverbindung.</div>'},10000);
+  let got=0;const N=8;
+  const on=(ref,f)=>{let first=true;unsubs.push(onSnapshot(ref,snap=>{f(snap);if(first){first=false;if(++got>=N){ready=true;clearTimeout(timer)}}render()},err=>{console.error(err);if(err.code==='permission-denied'){me=null;stopAll();render()}}))};
+  on(collection(fs,'members'),s=>{S.members={};s.forEach(d=>S.members[d.id]=d.data())});
+  on(collection(fs,'machines'),s=>{S.machines=s.docs.map(d=>({id:d.id,...d.data()}))});
+  on(collection(fs,'state'),s=>{S.state={};s.forEach(d=>S.state[d.id]=d.data())});
+  const cut=new Date();cut.setDate(cut.getDate()-90);
+  on(query(collection(fs,'bookings'),where('end','>=',localISO(cut))),s=>{S.bookings=s.docs.map(d=>({id:d.id,...d.data()}))});
+  on(query(collection(fs,'logs'),orderBy('ts','desc'),limit(150)),s=>{S.logs=s.docs.map(d=>({id:d.id,...d.data()}))});
+  on(query(collection(fs,'posts'),orderBy('ts','desc'),limit(150)),s=>{S.posts=s.docs.map(d=>({id:d.id,...d.data()}))});
+  on(query(collection(fs,'photos'),orderBy('ts','desc'),limit(200)),s=>{S.photos=s.docs.map(d=>({id:d.id,...d.data()}))});
+  on(doc(fs,'config','app'),s=>{cfg=s.exists()?s.data():null;isAdmin=!!cfg?.admins?.includes(uid);
+    if(isAdmin&&!joinCode)getDoc(doc(fs,'config','join')).then(j=>{joinCode=j.exists()?j.data().code:'';render()}).catch(()=>{})});
+}
+onAuthStateChanged(auth,async u=>{
+  stopAll();me=null;cfg=null;joinCode='';curM=null;view='maschinen';
+  uid=u?u.uid:null;
+  if(!uid)return render();
+  $('#main').innerHTML='<p class="empty">Lädt …</p>';
+  try{await loadMe()}catch(e){console.error(e);$('#main').innerHTML='<div class="empty card">Verbindung zur Datenbank fehlgeschlagen. Sind die Firestore-Regeln eingetragen?</div>'}
+});
+setInterval(()=>{if(ready&&!$('#sheet').classList.contains('open'))render()},60000);
+
+</script>
+</body>
+</html>
